@@ -26,6 +26,7 @@ const favoriteListingSelect = {
     select: {
       slug: true,
       businessName: true,
+      category: true,
       metadata: true,
       portfolioMedia: {
         orderBy: { sortOrder: "asc" as const },
@@ -81,6 +82,7 @@ export async function GET(req: NextRequest) {
       verified: f.listing.verified,
       featured: f.listing.featured,
       vendorName: f.listing.vendor.businessName,
+      vendorCategory: f.listing.vendor.category,
       type: f.listing.type,
     },
   }));

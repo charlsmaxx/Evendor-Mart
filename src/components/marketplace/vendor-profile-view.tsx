@@ -15,6 +15,7 @@ import { ServiceAreasSection } from "@/components/marketplace/service-areas";
 import { ServicesOfferedSection } from "@/components/marketplace/services-offered";
 import { CancellationPolicyCard } from "@/components/marketplace/cancellation-policy-card";
 import { TrackVendorView } from "@/components/marketplace/track-vendor-view";
+import { isPersonnelVendorCategory } from "@/lib/personnel-pricing";
 import { MapPin, Star, BadgeCheck, Briefcase, Clock3 } from "lucide-react";
 import type { getVendorPublicProfile } from "@/lib/vendor-profile";
 
@@ -155,9 +156,9 @@ export function VendorProfileView({ data }: { data: ProfileData }) {
             }}
           >
             <div className="mb-4">
-              <p className="text-sm text-muted-foreground">Price</p>
+              <p className="text-sm text-muted-foreground">{isPersonnelVendorCategory(vendor.category) ? "Price per person" : "Price"}</p>
               <p className="font-display text-xl font-bold text-primary">
-                {formatPriceRange(primaryListing.priceMin, primaryListing.priceMax)}
+                {formatPriceRange(primaryListing.priceMin, primaryListing.priceMax)}{isPersonnelVendorCategory(vendor.category) ? " per person" : ""}
               </p>
             </div>
             <ListingActions
@@ -222,7 +223,7 @@ export function VendorProfileView({ data }: { data: ProfileData }) {
             </div>
           </div>
           <p className="mt-3 text-lg font-medium text-primary">
-            {formatPriceRange(primaryListing.priceMin, primaryListing.priceMax)}
+            {formatPriceRange(primaryListing.priceMin, primaryListing.priceMax)}{isPersonnelVendorCategory(vendor.category) ? " per person" : ""}
           </p>
           {primaryListing.description && (
             <div className="mt-4">
@@ -254,7 +255,7 @@ export function VendorProfileView({ data }: { data: ProfileData }) {
         </section>
       )}
 
-      <VendorPackagesSection packages={packages} />
+      <VendorPackagesSection packages={packages} priceUnitLabel={isPersonnelVendorCategory(vendor.category) ? "per person" : undefined} />
 
       {vendor.listings.length > 1 && (
         <section className="mt-10">
@@ -269,7 +270,7 @@ export function VendorProfileView({ data }: { data: ProfileData }) {
                 <p className="font-semibold">{l.title}</p>
                 <p className="mt-1 text-sm text-muted-foreground">{l.category.name}</p>
                 <p className="mt-2 text-sm font-medium text-primary">
-                  {formatPriceRange(l.priceMin, l.priceMax)}
+                  {formatPriceRange(l.priceMin, l.priceMax)}{isPersonnelVendorCategory(vendor.category) ? " per person" : ""}
                 </p>
               </Link>
             ))}

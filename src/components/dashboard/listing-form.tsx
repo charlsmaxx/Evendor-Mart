@@ -14,6 +14,7 @@ import {
   parseServicesFromStorage,
 } from "@/components/vendor/venue-offerings-picker";
 import { buildAmenitiesPayload, buildServicesPayload } from "@/lib/venue-offerings";
+import { isPersonnelVendorCategory } from "@/lib/personnel-pricing";
 
 export type ListingFormData = {
   id: string;
@@ -29,18 +30,22 @@ export type ListingFormData = {
   address?: string | null;
   amenities?: string[];
   services?: string[];
+  vendorCategory?: string;
   termsAndConditions?: string;
 };
 
 export function ListingForm({
   categoryId,
+  vendorCategory,
   listing,
 }: {
   categoryId?: string;
+  vendorCategory?: string;
   listing?: ListingFormData;
 }) {
   const router = useRouter();
   const isEdit = Boolean(listing);
+  const isPersonnelService = isPersonnelVendorCategory(vendorCategory ?? listing?.vendorCategory);
   const [loading, setLoading] = useState(false);
   const [coverImage, setCoverImage] = useState<string | null>(listing?.coverImage ?? null);
   const [listingType, setListingType] = useState<"SERVICE" | "VENUE">(listing?.type ?? "SERVICE");
@@ -156,7 +161,7 @@ export function ListingForm({
       )}
 
       <div>
-        <Label>Type</Label>
+          <Label>Type</Label>
         <select
           name="type"
           value={listingType}
@@ -169,21 +174,30 @@ export function ListingForm({
       </div>
       <Input name="city" placeholder="City" required defaultValue={listing?.city} />
       <div className="grid grid-cols-2 gap-4">
+        <div className="space-y-1">
+        <Label>{isPersonnelService ? "Starting price per person (NGN)" : "Minimum price (NGN)"}</Label>
         <Input
           name="priceMin"
           type="number"
-          placeholder="Min price"
+          min={1}
+          placeholder={isPersonnelService ? "25000" : "Min price"}
           required
           defaultValue={listing?.priceMin}
         />
+        </div>
+        <div className="space-y-1">
+        <Label>{isPersonnelService ? "Maximum price per person (NGN)" : "Maximum price (NGN)"}</Label>
         <Input
           name="priceMax"
           type="number"
+          min={1}
           placeholder="Max price"
           required
           defaultValue={listing?.priceMax}
         />
+        </div>
       </div>
+      {isPersonnelService && <p className="-mt-2 text-xs text-muted-foreground">Customers book a listed service/package by personnel count. The booking price is calculated from its per-person starting price.</p>}
 
       {listingType === "VENUE" && (
         <>
