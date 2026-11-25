@@ -93,7 +93,7 @@ export function HeroSection() {
           </span>
 
           <h1 className="mt-4 font-display text-[1.5rem] font-semibold leading-[1.12] tracking-tight text-[#1f1b18]">
-            Most trusted event vendors{" "}
+            Book Verified event vendors{" "}
             <span className="text-[#7A2E3D]"> & venues</span>
           </h1>
 
@@ -200,7 +200,7 @@ export function HeroSection() {
           </span>
 
           <h1 className="mt-4 font-display text-3xl font-semibold leading-[1.08] tracking-tight sm:mt-6 sm:text-5xl md:text-6xl lg:text-[3.75rem]">
-             Most trusted event vendors
+             Book Verified event vendors
             <br />
             & venues
           </h1>
