@@ -4,6 +4,7 @@
  */
 
 import type { VendorCategoryValue } from "@/lib/categories";
+import { normalizePersonnelVendorCategory } from "@/lib/personnel-pricing";
 
 export type CategoryFieldType =
   | "text"
@@ -294,6 +295,6 @@ export function getCategoryBookingFields(
   category: string | null | undefined
 ): CategoryBookingField[] {
   if (!category) return DEFAULT_FIELDS;
-  const key = category as VendorCategoryValue;
+  const key = (normalizePersonnelVendorCategory(category) ?? category) as VendorCategoryValue;
   return CATEGORY_BOOKING_FIELDS[key] ?? DEFAULT_FIELDS;
 }

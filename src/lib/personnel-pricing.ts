@@ -4,10 +4,29 @@ const MAX_BOOKING_AMOUNT = 2_147_483_647;
 
 export type PersonnelVendorCategory = (typeof PERSONNEL_VENDOR_CATEGORIES)[number];
 
+/** Map the canonical enum, public category slug, or displayed label to its enum. */
+export function normalizePersonnelVendorCategory(
+  category: string | null | undefined
+): PersonnelVendorCategory | null {
+  if (!category) return null;
+
+  const normalized = category
+    .trim()
+    .toLowerCase()
+    .replace(/&/g, "and")
+    .replace(/[^a-z0-9]/g, "");
+
+  if (normalized === "security" || normalized === "securityservices") return "SECURITY";
+  if (["waitersushers", "waitersandushers", "ushers", "ushering"].includes(normalized)) {
+    return "WAITERS_USHERS";
+  }
+  return null;
+}
+
 export function isPersonnelVendorCategory(
   category: string | null | undefined
-): category is PersonnelVendorCategory {
-  return PERSONNEL_VENDOR_CATEGORIES.includes(category as PersonnelVendorCategory);
+): boolean {
+  return normalizePersonnelVendorCategory(category) !== null;
 }
 
 export function calculatePersonnelTotal(unitPrice: number, personnelCount: number): number {

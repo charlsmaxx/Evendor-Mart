@@ -3,6 +3,7 @@ import test from "node:test";
 import { calculatePersonnelTotal, isPersonnelVendorCategory, MAX_PERSONNEL_COUNT, verifyPersonnelBookingTotal } from "./personnel-pricing";
 import { platformCommissionAmount } from "@/core/shared/config";
 import { calcCashback } from "@/core/rewards-engine/utils";
+import { getCategoryBookingFields } from "./category-booking-fields";
 
 test("personnel pricing", async (t) => {
   await t.test("calculates totals and financial shares from the final booking amount", () => {
@@ -15,8 +16,30 @@ test("personnel pricing", async (t) => {
   await t.test("recognizes only security and ushering categories", () => {
     assert.equal(isPersonnelVendorCategory("SECURITY"), true);
     assert.equal(isPersonnelVendorCategory("WAITERS_USHERS"), true);
+    assert.equal(isPersonnelVendorCategory("security-services"), true);
+    assert.equal(isPersonnelVendorCategory(" Security Services "), true);
+    assert.equal(isPersonnelVendorCategory("waiters-ushers"), true);
+    assert.equal(isPersonnelVendorCategory("Waiters / Ushers"), true);
+    assert.equal(isPersonnelVendorCategory("WAITERS & USHERS"), true);
+    assert.equal(isPersonnelVendorCategory("PHOTOGRAPHER"), false);
     assert.equal(isPersonnelVendorCategory("CATERER"), false);
+    assert.equal(isPersonnelVendorCategory("caterers"), false);
     assert.equal(isPersonnelVendorCategory(null), false);
+  });
+
+  await t.test("keeps category-specific guest fields for normalized personnel labels", () => {
+    assert.deepEqual(
+      getCategoryBookingFields("Security Services").map((field) => field.label),
+      ["Guest count", "Coverage notes"]
+    );
+    assert.deepEqual(
+      getCategoryBookingFields("waiters-ushers").map((field) => field.label),
+      ["Guest count", "Shift notes"]
+    );
+    assert.equal(
+      getCategoryBookingFields("CATERER").some((field) => field.label === "Menu preferences"),
+      true
+    );
   });
 
   await t.test("rejects invalid personnel counts", () => {
