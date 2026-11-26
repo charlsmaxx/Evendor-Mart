@@ -30,6 +30,7 @@ const listingCardSelect = {
     select: {
       slug: true,
       businessName: true,
+      category: true,
       featured: true,
       metadata: true,
       portfolioMedia: {
@@ -53,7 +54,7 @@ export async function searchListings(raw: Record<string, string | undefined>) {
   const { q, category, type, city, minBudget, maxBudget, minRating, verified, page, limit } =
     parsed.data;
 
-  const cacheKey = `search:v4:${crypto.createHash("md5").update(JSON.stringify(parsed.data)).digest("hex")}`;
+  const cacheKey = `search:v5:${crypto.createHash("md5").update(JSON.stringify(parsed.data)).digest("hex")}`;
   const cached = await cacheGet<{ listings: VendorCardData[]; total: number; page: number; limit: number }>(
     cacheKey
   );
@@ -105,6 +106,7 @@ export async function searchListings(raw: Record<string, string | undefined>) {
       verified: l.verified,
       featured: l.featured,
       vendorName: l.vendor.businessName,
+      vendorCategory: l.vendor.category,
       type: l.type,
     }));
 
@@ -117,7 +119,7 @@ export async function searchListings(raw: Record<string, string | undefined>) {
 }
 
 export async function getFeaturedListings(limit = 4) {
-  const cacheKey = `featured:v2:${limit}`;
+  const cacheKey = `featured:v3:${limit}`;
   const cached = await cacheGet<VendorCardData[]>(cacheKey);
   if (cached) return cached;
 
@@ -144,6 +146,7 @@ export async function getFeaturedListings(limit = 4) {
         featured: l.featured,
         vendorName: l.vendor.businessName,
         type: l.type,
+        vendorCategory: l.vendor.category,
       })) as VendorCardData[];
       await cacheSet(cacheKey, listings, FEATURED_CACHE_TTL_SECONDS);
       return listings;
@@ -155,7 +158,7 @@ export async function getFeaturedListings(limit = 4) {
 }
 
 export async function getFeaturedVendors(limit = 4) {
-  const cacheKey = `featured:v2:vendors:${limit}`;
+  const cacheKey = `featured:v3:vendors:${limit}`;
   const cached = await cacheGet<VendorCardData[]>(cacheKey);
   if (cached) return cached;
 
@@ -192,6 +195,7 @@ export async function getFeaturedVendors(limit = 4) {
         verified: l.verified,
         featured: l.vendor.featured,
         vendorName: l.vendor.businessName,
+        vendorCategory: l.vendor.category,
         type: l.type,
       })) as VendorCardData[];
       await cacheSet(cacheKey, listings, FEATURED_CACHE_TTL_SECONDS);
@@ -204,7 +208,7 @@ export async function getFeaturedVendors(limit = 4) {
 }
 
 export async function getFeaturedVenues(limit = 8) {
-  const cacheKey = `featured:v2:venues:${limit}`;
+  const cacheKey = `featured:v3:venues:${limit}`;
   const cached = await cacheGet<VendorCardData[]>(cacheKey);
   if (cached) return cached;
 
@@ -235,6 +239,7 @@ export async function getFeaturedVenues(limit = 8) {
         verified: l.verified,
         featured: l.featured,
         vendorName: l.vendor.businessName,
+        vendorCategory: l.vendor.category,
         type: l.type,
         venueDetails: l.venueDetails,
       })) as (VendorCardData & { venueDetails: { capacity: number; amenities: string[]; address: string | null } | null })[];

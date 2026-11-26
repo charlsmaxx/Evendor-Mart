@@ -22,6 +22,7 @@ import {
   type DraftUpdater,
 } from "@/lib/vendor-onboarding/types";
 import { PackageEditor } from "@/components/vendor/package-editor";
+import { isPersonnelVendorCategory } from "@/lib/personnel-pricing";
 import { ProfileContentEditor } from "@/components/vendor/profile-content-editor";
 import type { VendorPackage } from "@/lib/vendor-packages";
 import {
@@ -366,14 +367,16 @@ export function Step3Services({
         <div>
           <h2 className="font-display text-xl font-semibold">Services & packages</h2>
           <p className="text-sm text-muted-foreground">
-            Create unlimited packages with add-ons and cancellation policy. Only active packages
-            appear to customers at booking.
+            {isPersonnelVendorCategory(draft.step1.category)
+              ? "Create service packages and set each package price per person. Customers choose a package and enter the personnel quantity at booking."
+              : "Create unlimited packages with add-ons and cancellation policy. Only active packages appear to customers at booking."}
           </p>
         </div>
 
         <PackageEditor
           value={packages}
           onChange={(next) => update({ packages: next })}
+          priceUnitLabel={isPersonnelVendorCategory(draft.step1.category) ? "per person" : undefined}
         />
 
         <div className="space-y-2">

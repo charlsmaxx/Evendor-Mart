@@ -21,6 +21,7 @@ export type BookingSnapshotData = {
   cancellationPolicyLines?: string[];
   categoryAnswers?: Record<string, unknown>;
   pricing?: { totalAmount?: number };
+  personnelPricing?: { personnelCount: number; unitPrice: number };
 };
 
 export function parseBookingSnapshot(snapshot: unknown): BookingSnapshotData | null {
@@ -91,7 +92,7 @@ export function BookingSnapshotCard({ snapshot, className = "" }: BookingSnapsho
           <p className="font-medium">Package: {data.package.name}</p>
           {data.package.basePrice != null && (
             <p className="text-xs text-muted-foreground">
-              Base {formatCurrency(data.package.basePrice)}
+              Base {formatCurrency(data.package.basePrice)}{data.personnelPricing ? " per person" : ""}
             </p>
           )}
           {!!data.selectedAddOns?.length && (
@@ -105,6 +106,16 @@ export function BookingSnapshotCard({ snapshot, className = "" }: BookingSnapsho
               ))}
             </ul>
           )}
+        </div>
+      )}
+
+      {data.personnelPricing && (
+        <div className="rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-sm">
+          <p className="font-medium">Personnel requested</p>
+          <p className="text-xs text-muted-foreground">
+            {formatCurrency(data.personnelPricing.unitPrice)} per person × {data.personnelPricing.personnelCount} personnel
+            {data.pricing?.totalAmount != null ? ` = ${formatCurrency(data.pricing.totalAmount)}` : ""}
+          </p>
         </div>
       )}
 

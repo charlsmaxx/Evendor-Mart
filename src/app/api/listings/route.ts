@@ -8,6 +8,7 @@ import { apiLimiter, checkRateLimit } from "@/lib/rate-limit";
 import { resolveCategoryIdForVendor, uniqueListingSlug } from "@/lib/vendor-listings";
 import { mergeListingMetadata } from "@/lib/listing-metadata";
 import type { Prisma } from "@prisma/client";
+import { isPersonnelVendorCategory } from "@/lib/personnel-pricing";
 
 export async function POST(req: NextRequest) {
   const user = await requireAuth();
@@ -28,6 +29,9 @@ export async function POST(req: NextRequest) {
 
   const vendor = await prisma.vendorProfile.findUnique({ where: { userId: user.id } });
   if (!vendor) return jsonError("Vendor profile required", 400);
+  if (isPersonnelVendorCategory(vendor.category) && parsed.data.priceMax < parsed.data.priceMin) {
+    return jsonError("Maximum per-person price must be at least the starting per-person price.", 400);
+  }
 
   const { capacity, amenities, services, termsAndConditions, address, ...data } = parsed.data;
   const categoryId =

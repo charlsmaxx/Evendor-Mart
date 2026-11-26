@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_PERSONNEL_COUNT } from "@/lib/personnel-pricing";
 
 const selectedAddOnSchema = z.object({
   addOnId: z.string().min(1),
@@ -13,6 +14,7 @@ export const createBookingSchema = z
     endTime: z.string().datetime().optional(),
     eventType: z.string().max(80).optional(),
     guestCount: z.number().int().positive().optional(),
+    personnelCount: z.number().int().min(1).max(MAX_PERSONNEL_COUNT).optional(),
     totalAmount: z.number().int().positive(),
     notes: z.string().max(500).optional(),
     /**

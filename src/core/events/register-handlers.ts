@@ -9,13 +9,14 @@ export function registerDomainEventHandlers(): void {
     const bookingId = String(event.payload.bookingId ?? "");
     const listingTitle = String(event.payload.listingTitle ?? "your listing");
     const source = String(event.payload.source ?? "MARKETPLACE");
+    const personnelCount = Number(event.payload.personnelCount ?? 0);
     if (!vendorId || !bookingId) return;
     await notifyVendorByProfileId(vendorId, {
       title: source === "MANUAL" ? "Manual booking added" : "New booking request",
       body:
         source === "MANUAL"
           ? `Manual booking recorded for ${listingTitle}.`
-          : `You have a new booking for ${listingTitle}. Review it in your dashboard.`,
+          : `You have a new booking for ${listingTitle}${personnelCount > 0 ? ` for ${personnelCount} personnel` : ""}. Review it in your dashboard.`,
       link: `/vendor/bookings/${bookingId}`,
     });
   });

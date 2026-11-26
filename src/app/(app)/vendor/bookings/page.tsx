@@ -24,6 +24,7 @@ import { parsePaginatedApiResponse } from "@/lib/parse-paginated-api-response";
 import { VendorPageHeader, BOOKING_STATUS_STYLES } from "@/components/vendor/vendor-ui";
 import { VendorBookingsListSkeleton } from "@/components/loading/vendor-bookings-skeleton";
 import type { VendorBookingFilter } from "@/lib/booking-list-filters";
+import { readPersonnelPricing } from "@/lib/personnel-pricing";
 
 type Booking = {
   id: string;
@@ -32,6 +33,7 @@ type Booking = {
   endTime?: string;
   eventType?: string;
   guestCount?: number;
+  bookingSnapshot?: unknown;
   totalAmount: number;
   status: string;
   reservationExpiresAt?: string;
@@ -168,6 +170,7 @@ export default function VendorBookingsPage() {
           const isConfirmed = ["CONFIRMED", "IN_PROGRESS"].includes(b.status);
           const paymentStatus = b.payments[0]?.status ?? "PENDING";
           const escrowStatus = b.payments[0]?.escrowStatus;
+          const personnelPricing = readPersonnelPricing(b.bookingSnapshot);
 
           return (
             <div
@@ -208,6 +211,7 @@ export default function VendorBookingsPage() {
                       </span>
                     )}
                     {b.eventType && <span>{b.eventType}</span>}
+                    {personnelPricing && <span>{personnelPricing.personnelCount} personnel</span>}
                     {b.guestCount && (
                       <span className="flex items-center gap-1">
                         <Users className="h-3 w-3" /> {b.guestCount}

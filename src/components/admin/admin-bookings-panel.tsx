@@ -7,6 +7,7 @@ import { Search } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { AdminPageHeader } from "@/components/admin/admin-ui";
 import { BookingSnapshotCard } from "@/components/bookings/booking-snapshot-card";
+import { readPersonnelPricing } from "@/lib/personnel-pricing";
 
 const FILTERS = [
   "all",
@@ -130,6 +131,17 @@ export function AdminBookingsPanel() {
 
             {expanded === b.id && (
               <div className="border-t border-white/5 px-4 pb-4 pt-3">
+                {(() => {
+                  const personnel = readPersonnelPricing(b.bookingSnapshot);
+                  return personnel ? (
+                    <div className="mb-4 rounded-xl border border-[#7A2E3D]/30 bg-[#7A2E3D]/10 px-3 py-2 text-sm">
+                      <p className="font-semibold text-[#E5DFD9]">Personnel booking</p>
+                      <p className="text-xs text-[#E5DFD9]/70">
+                        {formatCurrency(personnel.unitPrice)} per person × {personnel.personnelCount} personnel = {formatCurrency(b.totalAmount)} total
+                      </p>
+                    </div>
+                  ) : null;
+                })()}
                 <div className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
                   <div>
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-[#E5DFD9]/30">Customer</p>

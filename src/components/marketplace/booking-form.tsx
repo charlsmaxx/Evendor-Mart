@@ -21,6 +21,7 @@ import {
   getCategoryBookingFields,
   type CategoryBookingField,
 } from "@/lib/category-booking-fields";
+import { calculatePersonnelTotal, isPersonnelVendorCategory, MAX_PERSONNEL_COUNT } from "@/lib/personnel-pricing";
 
 interface RewardsPreview {
   availableBalance: number;
@@ -69,6 +70,7 @@ export function BookingForm({
   const [endTimeInput, setEndTimeInput] = useState("");
   const [eventTypeInput, setEventTypeInput] = useState("");
   const [guestCountInput, setGuestCountInput] = useState("");
+  const [personnelCount, setPersonnelCount] = useState(1);
   const [applyRewards, setApplyRewards] = useState(false);
   const [rewardsPreview, setRewardsPreview] = useState<RewardsPreview | null>(null);
 
@@ -85,10 +87,15 @@ export function BookingForm({
     [addOnQty]
   );
 
+  const isPersonnelBooking = isPersonnelVendorCategory(vendorCategory);
+  const personnelUnitPrice = selectedPkg
+    ? calcPackageTotal(selectedPkg, selectedAddOns)
+    : priceMin;
   const computedTotal = useMemo(() => {
+    if (isPersonnelBooking) return calculatePersonnelTotal(personnelUnitPrice, personnelCount);
     if (selectedPkg) return calcPackageTotal(selectedPkg, selectedAddOns);
     return totalInput;
-  }, [selectedPkg, selectedAddOns, totalInput]);
+  }, [isPersonnelBooking, personnelUnitPrice, personnelCount, selectedPkg, selectedAddOns, totalInput]);
 
   useEffect(() => {
     if (selectedPkg) {
@@ -114,7 +121,9 @@ export function BookingForm({
   const redeemable = rewardsPreview?.redeemable ?? 0;
   const finalAmount =
     applyRewards && redeemable > 0 ? computedTotal - redeemable : computedTotal;
-  const listingPriceLabel = formatPriceRange(priceMin, priceMax);
+  const listingPriceLabel = isPersonnelBooking
+    ? `${formatCurrency(priceMin)} per person`
+    : formatPriceRange(priceMin, priceMax);
   const policyLines = selectedPkg
     ? formatCancellationPolicyLines(selectedPkg.cancellationPolicy)
     : [
@@ -225,6 +234,7 @@ export function BookingForm({
           selectedAddOns,
           categoryAnswers,
           selectedServices,
+          personnelCount: isPersonnelBooking ? personnelCount : undefined,
           acceptCancellationPolicy: true,
         }),
       });
@@ -328,7 +338,7 @@ export function BookingForm({
                           </span>
                         )}
                         <p className="font-semibold text-primary">
-                          {formatCurrency(packageBasePrice(pkg))}
+                          {formatCurrency(packageBasePrice(pkg))}{isPersonnelBooking ? " per person" : ""}
                         </p>
                       </div>
                     </div>
@@ -339,9 +349,33 @@ export function BookingForm({
           </div>
         )}
 
+        {isPersonnelBooking && (
+          <div className="space-y-2 rounded-xl border border-primary/20 bg-primary/5 p-3">
+            <label htmlFor="personnelCount" className="text-sm font-medium">Number of personnel</label>
+            <Input
+              id="personnelCount"
+              type="number"
+              min={1}
+              max={MAX_PERSONNEL_COUNT}
+              step={1}
+              value={personnelCount}
+              onChange={(event) => {
+                const next = Number(event.target.value);
+                if (Number.isInteger(next) && next >= 1 && next <= MAX_PERSONNEL_COUNT) {
+                  setPersonnelCount(next);
+                }
+              }}
+              required
+            />
+            <p className="text-xs text-muted-foreground">
+              {formatCurrency(personnelUnitPrice)} × {personnelCount} personnel = {formatCurrency(computedTotal)}
+            </p>
+          </div>
+        )}
+
         {selectedPkg && selectedPkg.addOns.some((a) => a.active) && (
           <div className="space-y-2 border-t border-border pt-3">
-            <p className="text-sm font-medium">Optional add-ons</p>
+            <p className="text-sm font-medium">Optional add-ons{isPersonnelBooking ? " (priced per person)" : ""}</p>
             {selectedPkg.addOns
               .filter((a) => a.active)
               .map((addOn) => {
@@ -492,7 +526,7 @@ export function BookingForm({
             </div>
           )}
 
-          {!selectedPkg && (
+          {!selectedPkg && !isPersonnelBooking && (
             <Input
               name="totalAmount"
               type="number"
@@ -509,21 +543,21 @@ export function BookingForm({
         {computedTotal > 0 && (
           <div className="space-y-2 border-t border-border pt-4 text-sm">
             <div className="flex justify-between text-muted-foreground">
-              <span>{selectedPkg ? selectedPkg.name : isVenue ? "Your event total" : "Service total"}</span>
+              <span>{isPersonnelBooking ? "Price per person" : selectedPkg ? selectedPkg.name : isVenue ? "Your event total" : "Service total"}</span>
               <span className="font-medium text-foreground">
-                {formatCurrency(selectedPkg ? packageBasePrice(selectedPkg) : computedTotal)}
+                {formatCurrency(isPersonnelBooking ? personnelUnitPrice : selectedPkg ? packageBasePrice(selectedPkg) : computedTotal)}
               </span>
             </div>
             {selectedAddOns.length > 0 && selectedPkg && (
               <div className="flex justify-between text-muted-foreground">
-                <span>Add-ons</span>
+                <span>{isPersonnelBooking ? `Add-ons for ${personnelCount} personnel` : "Add-ons"}</span>
                 <span className="font-medium text-foreground">
-                  {formatCurrency(computedTotal - packageBasePrice(selectedPkg))}
+                  {formatCurrency(isPersonnelBooking ? (personnelUnitPrice - packageBasePrice(selectedPkg)) * personnelCount : computedTotal - packageBasePrice(selectedPkg))}
                 </span>
               </div>
             )}
             <div className="flex justify-between font-semibold">
-              <span>Booking total</span>
+              <span>{isPersonnelBooking ? "Personnel booking total" : "Booking total"}</span>
               <span>{formatCurrency(computedTotal)}</span>
             </div>
 

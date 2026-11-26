@@ -4,6 +4,7 @@ import { requireAuth } from "@/lib/auth";
 import { jsonOk, jsonError } from "@/lib/api-response";
 import { mergeListingMetadata, parseListingMetadata } from "@/lib/listing-metadata";
 import { updateListingBodySchema } from "@/lib/validations/listing";
+import { isPersonnelVendorCategory } from "@/lib/personnel-pricing";
 
 async function getOwnedListing(id: string, userId: string, role: string) {
   const listing = await prisma.listing.findUnique({
@@ -46,6 +47,7 @@ export async function GET(
     address: listing.venueDetails?.address ?? null,
     amenities: listing.venueDetails?.amenities ?? [],
     categoryName: listing.category?.name ?? null,
+    vendorCategory: listing.vendor.category,
     ...parseListingMetadata(listing.metadata),
   });
 }
@@ -65,6 +67,12 @@ export async function PATCH(
   if (!parsed.success) return jsonError(parsed.error.message, 400);
 
   const { capacity, coverImage, amenities, services, termsAndConditions, address, ...data } = parsed.data;
+
+  const nextPriceMin = data.priceMin ?? listing.priceMin;
+  const nextPriceMax = data.priceMax ?? listing.priceMax;
+  if (isPersonnelVendorCategory(listing.vendor.category) && nextPriceMax < nextPriceMin) {
+    return jsonError("Maximum per-person price must be at least the starting per-person price.", 400);
+  }
 
   const listingData: Record<string, unknown> = { ...data };
   if (coverImage !== undefined) {

@@ -11,6 +11,7 @@ import { syncListingPortfolioMedia } from "@/lib/vendor-media-server";
 import { generateVendorSeo } from "@/lib/vendor-onboarding/seo";
 import { buildAmenitiesPayload, buildServicesPayload } from "@/lib/venue-offerings";
 import { normalizeCancellationPolicy } from "@/lib/vendor-packages";
+import { isPersonnelVendorCategory } from "@/lib/personnel-pricing";
 import {
   normalizeFaqs,
   normalizeServiceRequirements,
@@ -173,6 +174,7 @@ export async function POST(req: NextRequest) {
       listingTitle: draft.step1.businessName,
       listingDescription: primaryService?.description || draft.step1.description,
       priceMin: packageStartingPrice,
+      ...(isPersonnelVendorCategory(vendor.category) ? { priceMax: packageStartingPrice } : {}),
       preserveExistingNonzeroPricing: true,
       termsAndConditions: draft.step3.termsAndConditions ?? null,
       coverImage: draft.step1.coverImageUrl ?? undefined,
