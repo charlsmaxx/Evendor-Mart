@@ -23,6 +23,7 @@ export { normalizePackages };
 type PackageEditorProps = {
   value: VendorPackage[];
   onChange: (packages: VendorPackage[]) => void;
+  priceUnitLabel?: string;
 };
 
 const BADGE_OPTIONS: { value: PackageBadge | ""; label: string }[] = [
@@ -40,7 +41,7 @@ const POLICY_OPTIONS: { value: CancellationPolicyPreset; label: string }[] = [
   { value: "CUSTOM", label: "Custom windows" },
 ];
 
-export function PackageEditor({ value, onChange }: PackageEditorProps) {
+export function PackageEditor({ value, onChange, priceUnitLabel }: PackageEditorProps) {
   const packages = value && value.length > 0
     ? value
     : [emptyPackage({ name: "Package 1", enabled: true })];
@@ -179,7 +180,7 @@ export function PackageEditor({ value, onChange }: PackageEditorProps) {
               </select>
             </div>
             <div className="space-y-1">
-              <Label>Starting price (NGN)</Label>
+              <Label>Starting price{priceUnitLabel ? ` ${priceUnitLabel}` : ""} (NGN)</Label>
               <Input
                 type="number"
                 min={0}
@@ -191,7 +192,7 @@ export function PackageEditor({ value, onChange }: PackageEditorProps) {
               )}
             </div>
             <div className="space-y-1">
-              <Label>Fixed price (optional)</Label>
+              <Label>Fixed price{priceUnitLabel ? ` ${priceUnitLabel}` : ""} (optional)</Label>
               <Input
                 type="number"
                 min={0}
@@ -204,7 +205,7 @@ export function PackageEditor({ value, onChange }: PackageEditorProps) {
               />
             </div>
             <div className="space-y-1">
-              <Label>Max price cap (optional)</Label>
+              <Label>Max price cap{priceUnitLabel ? ` ${priceUnitLabel}` : ""} (optional)</Label>
               <Input
                 type="number"
                 min={0}

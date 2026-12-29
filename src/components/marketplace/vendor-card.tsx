@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { formatStartingPrice } from "@/lib/utils";
 import { DEFAULT_LISTING_COVER } from "@/lib/images";
 import { ListingSaveButton } from "@/components/marketplace/listing-save-button";
+import { isPersonnelVendorCategory } from "@/lib/personnel-pricing";
 
 export interface VendorCardData {
   id: string;
@@ -21,6 +22,7 @@ export interface VendorCardData {
   verified: boolean;
   featured: boolean;
   vendorName: string;
+  vendorCategory?: string;
   type: "SERVICE" | "VENUE";
   venueDetails?: {
     capacity: number;
@@ -95,7 +97,7 @@ export const VendorCard = memo(function VendorCard({
           <p className={compactMobile
             ? "mt-1.5 text-xs font-medium text-primary sm:mt-3 sm:text-base"
             : "mt-3 font-medium text-primary"}>
-            {formatStartingPrice(listing.priceMin)}
+            {formatStartingPrice(listing.priceMin)}{isPersonnelVendorCategory(listing.vendorCategory) ? " per person" : ""}
           </p>
           <p className={compactMobile
             ? "mt-1 flex items-center gap-1 text-[10px] font-semibold text-primary/80 sm:mt-2 sm:text-xs"

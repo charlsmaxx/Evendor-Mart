@@ -10,6 +10,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Pencil } from "lucide-react";
 import type { Prisma } from "@prisma/client";
+import { isPersonnelVendorCategory } from "@/lib/personnel-pricing";
 
 type VendorListing = Prisma.ListingGetPayload<{ include: { category: true } }>;
 
@@ -17,6 +18,7 @@ export default async function VendorListingsPage() {
   const user = await requireAuth();
   let listings: VendorListing[] = [];
   let categoryId: string | undefined;
+  let vendorCategory: string | undefined;
 
   try {
     const vendor = await prisma.vendorProfile.findUnique({
@@ -25,6 +27,7 @@ export default async function VendorListingsPage() {
     });
     listings = vendor?.listings ?? [];
     if (vendor) {
+      vendorCategory = vendor.category;
       categoryId = (await resolveCategoryIdForVendor(vendor.category)) ?? undefined;
     }
   } catch {
@@ -38,7 +41,7 @@ export default async function VendorListingsPage() {
         Published listings appear in the marketplace and can be found by category or name.
       </p>
       <div className="mt-8 grid gap-8 lg:grid-cols-2">
-        <ListingForm categoryId={categoryId} />
+        <ListingForm categoryId={categoryId} vendorCategory={vendorCategory} />
         <div className="space-y-4">
           {listings.map((l) => (
             <div key={l.id} className="glass rounded-xl p-4">
@@ -51,7 +54,7 @@ export default async function VendorListingsPage() {
                     </Badge>
                   </div>
                   <p className="text-sm text-muted-foreground">
-                    {l.category?.name ?? "Category"} · {formatCurrency(l.priceMin)}+
+                    {l.category?.name ?? "Category"} · {formatCurrency(l.priceMin)}{isPersonnelVendorCategory(vendorCategory) ? " per person" : "+"}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">

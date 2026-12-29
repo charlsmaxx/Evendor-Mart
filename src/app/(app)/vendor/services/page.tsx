@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/utils";
 import { VendorPageHeader, VendorSkeleton } from "@/components/vendor/vendor-ui";
+import { isPersonnelVendorCategory } from "@/lib/personnel-pricing";
 
 type Listing = {
   id: string;
@@ -24,7 +25,7 @@ export default function VendorServicesPage() {
     queryFn: async () => {
       const res = await fetch("/api/vendor/profile");
       const json = await res.json();
-      return json.data as { listings: Listing[] };
+      return json.data as { category: string; listings: Listing[] };
     },
   });
 
@@ -81,7 +82,7 @@ export default function VendorServicesPage() {
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <p className="font-semibold">{l.title}</p>
-                    <p className="text-sm text-primary">{formatCurrency(l.priceMin)}+</p>
+                    <p className="text-sm text-primary">{formatCurrency(l.priceMin)}{isPersonnelVendorCategory(data?.category) ? " per person" : "+"}</p>
                   </div>
                   <Badge variant={l.status === "PUBLISHED" ? "verified" : "secondary"}>
                     {l.status}

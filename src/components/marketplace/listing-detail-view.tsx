@@ -20,6 +20,7 @@ import { ServiceAreasSection } from "@/components/marketplace/service-areas";
 import { ServicesOfferedSection } from "@/components/marketplace/services-offered";
 import { TrackVendorView } from "@/components/marketplace/track-vendor-view";
 import type { getPublishedListingBySlug } from "@/core/search-engine/listings";
+import { isPersonnelVendorCategory } from "@/lib/personnel-pricing";
 
 type ListingData = NonNullable<Awaited<ReturnType<typeof getPublishedListingBySlug>>>;
 
@@ -187,7 +188,7 @@ export function ListingDetailView({ listing }: { listing: ListingData }) {
             </div>
           </section>
 
-          {!isVenue && <VendorPackagesSection packages={packages} />}
+          {!isVenue && <VendorPackagesSection packages={packages} priceUnitLabel={isPersonnelVendorCategory(vendor.category) ? "per person" : undefined} />}
 
           {isVenue && (
             <VenueOfferingsDisplay
@@ -261,7 +262,7 @@ export function ListingDetailView({ listing }: { listing: ListingData }) {
             }}
           >
             <div>
-              <p className="text-sm text-muted-foreground">Starting from</p>
+              <p className="text-sm text-muted-foreground">Starting from{isPersonnelVendorCategory(vendor.category) ? " per person" : ""}</p>
               <p className="font-display text-2xl font-bold text-primary">
                 {formatCurrency(startingPrice)}
               </p>

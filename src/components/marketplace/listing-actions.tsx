@@ -15,6 +15,7 @@ import { BookingDialog } from "@/components/marketplace/booking-dialog";
 import { RequestQuoteDialog } from "@/components/marketplace/request-quote-dialog";
 import { AvailabilityDialog } from "@/components/marketplace/availability-dialog";
 import type { VendorPackage } from "@/lib/vendor-packages";
+import { isPersonnelVendorCategory } from "@/lib/personnel-pricing";
 
 interface ListingActionsProps {
   listingId: string;
@@ -180,7 +181,7 @@ export function ListingActions({
     <div className={cn("space-y-4", className)}>
       {showPrice && (
         <div>
-          <p className="text-sm text-muted-foreground">Starting from</p>
+          <p className="text-sm text-muted-foreground">Starting from{isPersonnelVendorCategory(vendorCategory) ? " per person" : ""}</p>
           <p className="font-display text-xl font-bold text-primary sm:text-2xl">
             {formatCurrency(priceMin)}
           </p>

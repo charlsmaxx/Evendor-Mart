@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth, hasCurrentLegalAcceptance } from "@/lib/auth";
 import { jsonOk, jsonError } from "@/lib/api-response";
 import { createBookingSchema } from "@/lib/validations/booking";
+import { verifyPersonnelBookingTotal, isPersonnelVendorCategory } from "@/lib/personnel-pricing";
 import {
   reserveSlot,
   BookingConflictError,
@@ -36,6 +37,7 @@ const vendorBookingListSelect = {
   eventType: true,
   guestCount: true,
   totalAmount: true,
+  bookingSnapshot: true,
   depositAmount: true,
   status: true,
   reservationExpiresAt: true,
@@ -58,6 +60,7 @@ const customerBookingListSelect = {
   status: true,
   depositAmount: true,
   totalAmount: true,
+  bookingSnapshot: true,
   createdAt: true,
   vendorCompletedAt: true,
   completionConfirmedAt: true,
@@ -95,13 +98,36 @@ function computeAmountBreakdown(
       category: string;
     } | null;
   } | null,
-  parsed: { totalAmount: number; packageId?: string; selectedAddOns?: { addOnId: string; quantity: number }[]; cautionFeeAmount?: number; agreedAdditionalChargeAmount?: number }
-): { baseBookingAmount: number; cautionFeeAmount: number; agreedAdditionalChargeAmount: number; totalAmount: number } {
+  parsed: { totalAmount: number; packageId?: string; selectedAddOns?: { addOnId: string; quantity: number }[]; cautionFeeAmount?: number; agreedAdditionalChargeAmount?: number; personnelCount?: number }
+): { baseBookingAmount: number; cautionFeeAmount: number; agreedAdditionalChargeAmount: number; totalAmount: number; personnelPricing?: { personnelCount: number; unitPrice: number } } {
   if (!listing || !listing.vendor) {
     throw new Error("Invalid listing or vendor");
   }
   const isVenue = listing.type === "VENUE";
   const selectedPkg = findPackageById(listing.vendor.metadata, parsed.packageId);
+
+  if (isPersonnelVendorCategory(listing.vendor.category)) {
+    if (parsed.personnelCount === undefined) {
+      throw new Error("Enter how many security personnel or ushers you need.");
+    }
+    if ((parsed.cautionFeeAmount ?? 0) !== 0 || (parsed.agreedAdditionalChargeAmount ?? 0) !== 0) {
+      throw new Error("Additional charges are not supported for personnel bookings.");
+    }
+    const unitPrice = selectedPkg
+      ? calcPackageTotal(selectedPkg, parsed.selectedAddOns ?? [])
+      : listing.priceMin;
+    const expectedTotal = verifyPersonnelBookingTotal(unitPrice, parsed.personnelCount, parsed.totalAmount);
+    return {
+      baseBookingAmount: expectedTotal,
+      cautionFeeAmount: 0,
+      agreedAdditionalChargeAmount: 0,
+      totalAmount: expectedTotal,
+      personnelPricing: { personnelCount: parsed.personnelCount, unitPrice },
+    };
+  }
+  if (parsed.personnelCount !== undefined) {
+    throw new Error("Personnel quantity is only available for security and ushering bookings.");
+  }
 
   // Server-authoritative base amount calculation
   let baseBookingAmount: number;
@@ -164,7 +190,7 @@ function computeAmountBreakdown(
   }
 
   // Preserve original price ceiling check for non-package bookings
-  if (!selectedPkg) {
+  if (!selectedPkg && !isPersonnelVendorCategory(listing.vendor.category)) {
     const priceCeiling = Math.max(listing.priceMax, listing.priceMin) * 2;
     if (expectedTotal > priceCeiling) {
       throw new Error(
@@ -249,14 +275,14 @@ export async function POST(req: NextRequest) {
   }
 
   // Compute authoritative amount breakdown
-  let breakdown: { baseBookingAmount: number; cautionFeeAmount: number; agreedAdditionalChargeAmount: number; totalAmount: number };
+  let breakdown: { baseBookingAmount: number; cautionFeeAmount: number; agreedAdditionalChargeAmount: number; totalAmount: number; personnelPricing?: { personnelCount: number; unitPrice: number } };
   try {
     breakdown = computeAmountBreakdown(listing, parsed.data);
   } catch (err) {
     return jsonError(err instanceof Error ? err.message : "Invalid booking amounts.", 400);
   }
 
-  const { baseBookingAmount, cautionFeeAmount, agreedAdditionalChargeAmount, totalAmount } = breakdown;
+  const { baseBookingAmount, cautionFeeAmount, agreedAdditionalChargeAmount, totalAmount, personnelPricing } = breakdown;
   const priceFloor = listing.priceMin;
   const priceCeiling = Math.max(listing.priceMax, listing.priceMin) * 2;
 
@@ -307,7 +333,7 @@ export async function POST(req: NextRequest) {
         name: addOn.name,
         unitPrice: addOn.price,
         quantity,
-        lineTotal: addOn.price * quantity,
+        lineTotal: addOn.price * quantity * (personnelPricing?.personnelCount ?? 1),
       };
     })
     .filter(Boolean);
@@ -335,6 +361,7 @@ export async function POST(req: NextRequest) {
       : null,
     selectedAddOns: selectedAddOnsDetailed,
     categoryAnswers: parsed.data.categoryAnswers ?? {},
+    ...(personnelPricing ? { personnelPricing } : {}),
     selectedServices: parsed.data.selectedServices ?? [],
     cancellationPolicy,
     cancellationPolicyLines: formatCancellationPolicyLines(cancellationPolicy),
@@ -393,6 +420,7 @@ export async function POST(req: NextRequest) {
         listingTitle: listing.title,
         customerId: user.id,
         source: "MARKETPLACE",
+        ...(personnelPricing ? { personnelCount: personnelPricing.personnelCount } : {}),
       },
     });
 

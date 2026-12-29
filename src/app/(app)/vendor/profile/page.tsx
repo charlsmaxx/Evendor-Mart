@@ -27,8 +27,10 @@ import {
   type ServiceRequirement,
 } from "@/lib/vendor-profile-content";
 import { reportClientError } from "@/lib/client-error";
+import { isPersonnelVendorCategory } from "@/lib/personnel-pricing";
 
 type ProfileData = {
+  category: string;
   businessName: string;
   bio: string | null;
   city: string;
@@ -280,11 +282,12 @@ export default function VendorProfilePage() {
         <div>
           <p className="font-semibold">Service packages</p>
           <p className="text-sm text-muted-foreground">
-            Create unlimited packages with add-ons and a cancellation policy. Only active packages
-            appear to customers at booking.
+            {isPersonnelVendorCategory(data?.category)
+              ? "Package prices and add-ons are charged per person. Customers choose a package and enter the personnel quantity when booking."
+              : "Create unlimited packages with add-ons and a cancellation policy. Only active packages appear to customers at booking."}
           </p>
         </div>
-        <PackageEditor value={packageTiers} onChange={(next) => setPackages(next)} />
+        <PackageEditor value={packageTiers} onChange={(next) => setPackages(next)} priceUnitLabel={isPersonnelVendorCategory(data?.category) ? "per person" : undefined} />
         <Button
           variant="outline"
           size="sm"

@@ -18,7 +18,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 
-export function VendorPackagesSection({ packages }: { packages: VendorPackage[] }) {
+export function VendorPackagesSection({ packages, priceUnitLabel }: { packages: VendorPackage[]; priceUnitLabel?: string }) {
   if (packages.length === 0) return null;
 
   return (
@@ -55,7 +55,7 @@ export function VendorPackagesSection({ packages }: { packages: VendorPackage[] 
               </p>
               <p className="mt-1 truncate font-display text-lg font-bold">{pkg.name}</p>
               <p className="mt-1 font-display text-2xl font-bold text-primary">
-                {formatCurrency(packageBasePrice(pkg))}
+                {formatCurrency(packageBasePrice(pkg))}{priceUnitLabel ? ` ${priceUnitLabel}` : ""}
               </p>
               {(pkg.shortDescription || pkg.description) && (
                 <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
@@ -111,7 +111,7 @@ export function VendorPackagesSection({ packages }: { packages: VendorPackage[] 
                           <li key={addOn.id}>
                             <span className="font-medium text-foreground">{addOn.name}</span>
                             {addOn.description ? ` — ${addOn.description}` : ""}
-                            {addOn.price > 0 ? ` (${formatCurrency(addOn.price)})` : ""}
+                            {addOn.price > 0 ? ` (${formatCurrency(addOn.price)}${priceUnitLabel ? ` ${priceUnitLabel}` : ""})` : ""}
                           </li>
                         ))}
                       </ul>
